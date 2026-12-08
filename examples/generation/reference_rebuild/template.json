@@ -1,0 +1,214 @@
+{
+  "schema_version": "1.0-demo",
+  "template_id": "reviewed-presenter-pip-routine-v2",
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "duration_seconds": 22.4,
+  "format_profile": "presenter_pip_routine_v1",
+  "slots": [
+    {
+      "id": "shot_01",
+      "start": 0.0,
+      "end": 12.4,
+      "role": "presenter_explanation",
+      "caption": "",
+      "material_key": "presenter",
+      "action": "Medium-close adult male, chest and face visible; speaks to camera, looks down, lifts product tube to chest. Warm beige wall, grey-blue V-neck, dark red headband.",
+      "layout": "presenter_pip",
+      "caption_box": [
+        0.1,
+        0.85,
+        0.9,
+        0.91
+      ]
+    },
+    {
+      "id": "shot_02",
+      "start": 12.4,
+      "end": 13.433333333333334,
+      "role": "product_introduction",
+      "caption": "",
+      "material_key": "product_front",
+      "action": "Handheld product tube, front label facing camera, manicured hand and blue sleeve, off-white vanity.",
+      "layout": "full_frame",
+      "caption_box": [
+        0.1,
+        0.85,
+        0.9,
+        0.91
+      ]
+    },
+    {
+      "id": "shot_03",
+      "start": 13.433333333333334,
+      "end": 14.466666666666667,
+      "role": "texture_demonstration",
+      "caption": "",
+      "material_key": "product_dispense",
+      "action": "Tight view of a hand gently squeezing a small amount from the tube onto fingertips; off-white vanity.",
+      "layout": "full_frame",
+      "caption_box": [
+        0.1,
+        0.85,
+        0.9,
+        0.91
+      ]
+    },
+    {
+      "id": "shot_04",
+      "start": 14.466666666666667,
+      "end": 15.466666666666667,
+      "role": "detail_cutaway",
+      "caption": "",
+      "material_key": "product_rotate",
+      "action": "Hand slowly turns tube to show side and front, close handheld view.",
+      "layout": "full_frame",
+      "caption_box": [
+        0.1,
+        0.85,
+        0.9,
+        0.91
+      ]
+    },
+    {
+      "id": "shot_05",
+      "start": 15.466666666666667,
+      "end": 16.6,
+      "role": "detail_cutaway",
+      "caption": "",
+      "material_key": "product_cap",
+      "action": "Macro handheld view of tube cap and opening, product-appropriate packaging.",
+      "layout": "full_frame",
+      "caption_box": [
+        0.1,
+        0.85,
+        0.9,
+        0.91
+      ]
+    },
+    {
+      "id": "shot_06",
+      "start": 16.6,
+      "end": 17.8,
+      "role": "detail_cutaway",
+      "caption": "",
+      "material_key": "product_label",
+      "action": "Handheld front-label detail, brief gentle tilt, off-white vanity.",
+      "layout": "full_frame",
+      "caption_box": [
+        0.1,
+        0.85,
+        0.9,
+        0.91
+      ]
+    },
+    {
+      "id": "shot_07",
+      "start": 17.8,
+      "end": 22.4,
+      "role": "application_demonstration",
+      "caption": "",
+      "material_key": "application",
+      "action": "Tight face close-up, adult woman in light blue puffy headband and blue sweatshirt uses fingertips to spread a thin visible cream layer on cheeks and nose.",
+      "layout": "full_frame",
+      "caption_box": [
+        0.1,
+        0.85,
+        0.9,
+        0.91
+      ]
+    }
+  ],
+  "style": {
+    "palette": [
+      "#ddd2c6",
+      "#f4f1eb",
+      "#7294bc"
+    ]
+  },
+  "review": {
+    "status": "assistant-reviewed-format",
+    "method": "Automatically detected cuts; layout, framing, actions and captions inspected by assistant from sampled source frames. Independent lab review pending.",
+    "reference": "V005_7606094024130202911",
+    "source_fps": 30,
+    "source_frames": 672
+  },
+  "variables": {
+    "product_name": "Medicube Collagen Night Wrapping Mask",
+    "product_reference_image": "https://cdn.shopify.com/s/files/1/0156/3905/2336/files/00_6d878aff-381d-4cd6-b9e1-d8b924225025.jpg?v=1766713832"
+  },
+  "layers": [
+    {
+      "id": "application_inset",
+      "material_key": "application",
+      "start": 0,
+      "end": 12.4,
+      "keyframes": [
+        {
+          "time": 0,
+          "box": [
+            0.65,
+            0.33,
+            0.9,
+            0.66
+          ]
+        },
+        {
+          "time": 5.5,
+          "box": [
+            0.65,
+            0.33,
+            0.9,
+            0.66
+          ]
+        },
+        {
+          "time": 6.5,
+          "box": [
+            0.75,
+            0.27,
+            1,
+            0.6
+          ]
+        },
+        {
+          "time": 12.4,
+          "box": [
+            0.75,
+            0.27,
+            1,
+            0.6
+          ]
+        }
+      ],
+      "fit": "cover"
+    }
+  ],
+  "headline": {
+    "lines": [
+      "Trying a simple night routine",
+      "with {product_name_line1}",
+      "{product_name_line2}"
+    ],
+    "product_name_line1": "Medicube Collagen",
+    "product_name_line2": "Night Wrapping Mask",
+    "top": 0.192,
+    "font_width_ratio": 0.029,
+    "line_height_ratio": 0.03,
+    "fill": "white",
+    "outline": "black"
+  },
+  "narration": {
+    "material_key": "presenter",
+    "start": 0,
+    "end": 12.4,
+    "text": "This is my night-routine demonstration. I'm using the Medicube Collagen Night Wrapping Mask. Let's look at the texture, then apply a thin layer.",
+    "subtitle_style": "black_serif_on_white",
+    "subtitle_top": 0.866
+  },
+  "adaptations": [
+    "Single-product tube replaces the source multi-product routine: dispensing uses squeezing, not a dropper or pump.",
+    "New generic actors; source identities, watermark, speech and claims are not copied."
+  ]
+}

@@ -11,6 +11,22 @@ COMPATIBLE = {
 def assign_materials(template, assets):
     if not assets:
         raise ValueError("Add at least one product image or clip before creating a video.")
+    if template.get("format_profile"):
+        from beauty_video_templates.templates.reference_format import required_assignments
+
+        resolved = required_assignments(template, assets)
+        return [
+            {
+                "slot_id": s["id"],
+                "asset_id": resolved[s["material_key"]]["id"],
+                "asset_name": resolved[s["material_key"]]["name"],
+                "selection": "reviewed visual requirement",
+                "match_score": None,
+                "reuse_index": 0,
+                "warning": None,
+            }
+            for s in template["slots"]
+        ]
     counts = {a["id"]: 0 for a in assets}
     assignments = []
     for slot in template["slots"]:
@@ -18,6 +34,11 @@ def assign_materials(template, assets):
         if requested and requested not in counts:
             raise ValueError(f"The material selected for {slot['id']} is no longer available.")
         candidates = [a for a in assets if a["id"] == requested] if requested else assets
+        material_key = slot.get("prepared_material")
+        if material_key and not requested:
+            candidates = [a for a in candidates if a.get("material_key") == material_key]
+            if not candidates:
+                raise ValueError(f"Add or select the reviewed material for {slot['id']}.")
 
         def score(asset):
             role = slot["role"]

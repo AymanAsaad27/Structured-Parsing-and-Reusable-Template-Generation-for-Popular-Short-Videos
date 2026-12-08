@@ -1,0 +1,35 @@
+{
+  "template_id": "reviewed-presenter-pip-routine-v2",
+  "product": "Medicube Collagen Night Wrapping Mask",
+  "tasks": [
+    {
+      "material_key": "presenter",
+      "seconds": 13,
+      "request_file": "presenter.request.json",
+      "actions_from_template": [
+        "Medium-close adult male, chest and face visible; speaks to camera, looks down, lifts product tube to chest. Warm beige wall, grey-blue V-neck, dark red headband."
+      ]
+    },
+    {
+      "material_key": "application",
+      "seconds": 13,
+      "request_file": "application.request.json",
+      "actions_from_template": [
+        "Tight face close-up, adult woman in light blue puffy headband and blue sweatshirt uses fingertips to spread a thin visible cream layer on cheeks and nose."
+      ]
+    },
+    {
+      "material_key": "product_montage",
+      "seconds": 8,
+      "request_file": "product_montage.request.json",
+      "actions_from_template": [
+        "Handheld product tube, front label facing camera, manicured hand and blue sleeve, off-white vanity.",
+        "Tight view of a hand gently squeezing a small amount from the tube onto fingertips; off-white vanity.",
+        "Hand slowly turns tube to show side and front, close handheld view.",
+        "Macro handheld view of tube cap and opening, product-appropriate packaging.",
+        "Handheld front-label detail, brief gentle tilt, off-white vanity."
+      ]
+    }
+  ],
+  "submitted_by_this_script": false
+}

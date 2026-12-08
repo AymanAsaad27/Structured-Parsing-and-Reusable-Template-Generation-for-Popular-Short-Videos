@@ -30,6 +30,7 @@ class RenderRequest(TemplateRequest):
 
 class AssetRequest(BaseModel):
     role: str
+    format_tags: list[str] | None = Field(default=None, max_length=7)
 
 
 def create_app(root=None, repo=None, preset=None):
@@ -80,6 +81,24 @@ def create_app(root=None, repo=None, preset=None):
         identifier = studio.create_sample()
         return studio.public(identifier)
 
+    @app.get("/api/gallery")
+    def gallery():
+        return [
+            {k: entry[k] for k in ("id", "title", "description", "duration")}
+            for entry in studio.gallery().values()
+        ]
+
+    @app.get("/api/gallery/{sample_id}/poster")
+    def gallery_poster(sample_id: str):
+        entry = studio.gallery().get(sample_id)
+        if not entry:
+            raise HTTPException(404, "Reference unavailable.")
+        return FileResponse(entry["poster"], media_type="image/jpeg")
+
+    @app.post("/api/gallery/{sample_id}")
+    def open_gallery_sample(sample_id: str):
+        return studio.public(studio.open_gallery_sample(sample_id))
+
     @app.get("/api/sessions/{identifier}")
     def session(identifier: str):
         return studio.public(identifier)
@@ -127,9 +146,16 @@ def create_app(root=None, repo=None, preset=None):
                 await file.close()
         return studio.public(identifier)
 
+    @app.delete("/api/sessions/{identifier}/reference")
+    def clear_reference(identifier: str):
+        studio.clear_reference(identifier)
+        return studio.public(identifier)
+
     @app.patch("/api/sessions/{identifier}/assets/{asset_id}")
     def tag_asset(identifier: str, asset_id: str, body: AssetRequest):
         studio.set_asset_role(identifier, asset_id, body.role)
+        if body.format_tags is not None:
+            studio.set_asset_format(identifier, asset_id, body.format_tags)
         return studio.public(identifier)
 
     @app.delete("/api/sessions/{identifier}/assets/{asset_id}")

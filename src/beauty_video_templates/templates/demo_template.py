@@ -64,6 +64,10 @@ def validate_template(template):
         or any(not isinstance(c, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in palette)
     ):
         raise ValueError("Palette colours must use six-digit hex values.")
+    if template.get("format_profile"):
+        from beauty_video_templates.templates.reference_format import validate_format
+
+        validate_format(template)
     return template
 
 

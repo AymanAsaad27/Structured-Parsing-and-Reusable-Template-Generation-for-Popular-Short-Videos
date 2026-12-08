@@ -65,3 +65,32 @@ The adapter uses safe weight-only loading, 100-frame windows, a central 50-frame
 Shot output times use decoded presentation timestamps. The study verifies annotated total frame counts against each source video and compares boundary frame indices directly with ±2-frame tolerance. Supplied seconds can be wrong for VFR media (V003 is a concrete example) and are not used as boundary ground truth. Training samples use annotated source frame indices and decode those frames' actual PTS. Constant-FPS fields are metadata, not a replacement for PTS.
 
 TOML files in configs/phase2 are planning records; the runner consumes explicit CLI options. Record actual commands and resolved dependencies for every run. Raw media, transcripts, weights and frame previews remain under ignored local artifacts.
+
+### Pilot annotation intake
+
+Run the checker once per reviewed reference file before starting batch annotation:
+
+```powershell
+python scripts/check_phase2_reference.py V005_ocr.json --module ocr --video-id V005_7606094024130202911
+python scripts/check_phase2_reference.py V005_asr.json --module asr --video-id V005_7606094024130202911
+python scripts/check_phase2_reference.py V009_beats.json --module beats --video-id V009_7704910068143131934
+```
+
+Use the exact original filename without its extension for `video.id`. The common
+envelope has `schema_version`, `module`, `backend`, `video`, `parameters`, and
+`items`. OCR takes `start`, `end`, `text`, and normalized
+`bbox: [x0,y0,x1,y1]` on the displayed frame. Match the prediction's sampled
+timestamp within 1 ms using `sample_time` or, if omitted, `start`. ASR takes
+`start`, `end`, and `text`. Beat items take `time`. All times are in seconds
+on the original timeline.
+
+Use an empty array only for a reviewed case with no target events. Keep pending
+and non-applicable cases separate in the manifest. OCR and ASR report undefined
+text scores when the reference has no text. Beat references with no beat points
+should have a separate no-beat false-positive analysis, because empty vs. empty
+returns F1 1 by convention. The checker tests readability using the same JSON
+on both sides. A pass does not measure annotation or model accuracy.
+
+Keep the new OCR/ASR/beat split separate from the earlier supervised shot-size
+and transition splits. Audit overlap for any model or configuration before
+describing the test set as held out.

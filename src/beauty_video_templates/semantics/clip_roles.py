@@ -49,12 +49,12 @@ _lock = threading.RLock()
 
 def visual_estimates(images, model_dir):
     """Classify supplied PIL images; never downloads a model implicitly."""
-    import torch
-    from transformers import CLIPModel, CLIPProcessor
-
     directory = Path(model_dir).resolve()
     if not (directory / "model.safetensors").is_file():
         raise FileNotFoundError("Local CLIP weights are missing; visual labels need manual review.")
+    import torch
+    from transformers import CLIPModel, CLIPProcessor
+
     with _lock:
         torch.set_num_threads(2)
         key = str(directory)

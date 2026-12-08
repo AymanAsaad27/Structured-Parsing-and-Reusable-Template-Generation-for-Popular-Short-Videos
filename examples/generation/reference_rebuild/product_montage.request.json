@@ -1,0 +1,20 @@
+{
+  "model": "doubao-seedance-2-5-260628",
+  "content": [
+    {
+      "type": "text",
+      "text": "Vertical 9:16 natural social-media skincare video, ordinary phone-camera realism, warm soft indoor light. No subtitles, no text overlays, no graphics, no split-screen, no watermark. The supplied @image1 is the exact product packaging reference: preserve the pink metallic Medicube tube, proportions and branding. Exactly FIVE consecutive short handheld product shots, hard cuts at about 1.6, 3.2, 4.8 and 6.4 seconds. All show the SAME reference pink Medicube tube on an off-white bedroom vanity, held by one natural feminine hand with pale nude manicure and blue sweatshirt sleeve. Soft daylight, home skincare routine, not a floating studio commercial. Shot 1 (0-1.6s): tube front label centred, close-up from slightly above, slow natural hand tilt. Shot 2 (1.6-3.2s): cap open, tube tilted down, gently squeeze a small thin cream amount onto opposite fingertips, macro close-up. Shot 3 (3.2-4.8s): hold tube upright, rotate side then front, stable readable package. Shot 4 (4.8-6.4s): tight detail of cap and opening, gently close cap with thumb. Shot 5 (6.4-8s): front label close-up, slight diagonal hand tilt. No other products, no dropper, no pump, no different packaging, no face. Keep the tube and fingers stable across all five shots. Five clearly different compositions and hard cuts, not one long zoom."
+    },
+    {
+      "type": "image_url",
+      "image_url": {
+        "url": "https://cdn.shopify.com/s/files/1/0156/3905/2336/files/00_6d878aff-381d-4cd6-b9e1-d8b924225025.jpg?v=1766713832"
+      },
+      "role": "reference_image"
+    }
+  ],
+  "duration": 8,
+  "resolution": "720p",
+  "ratio": "9:16",
+  "generate_audio": false
+}

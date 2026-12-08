@@ -42,9 +42,22 @@ def run_ffmpeg(args):
         raise RuntimeError("Video rendering failed: " + result.stderr[-1800:])
 
 
-def draw_caption(path, text, box, width, height):
+def draw_caption(path, text, box, width, height, *, outlined=False):
     overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    if text.strip():
+    if outlined and text.strip():
+        draw = ImageDraw.Draw(overlay)
+        font = ImageFont.truetype(str(find_font()), max(13, round(width * 0.04)))
+        for i, line in enumerate(text.splitlines()[:3]):
+            draw.text(
+                (width / 2, box[1] * height + i * font.size * 1.15),
+                line,
+                anchor="mt",
+                font=font,
+                fill="white",
+                stroke_width=max(1, width // 360),
+                stroke_fill="black",
+            )
+    elif text.strip():
         draw = ImageDraw.Draw(overlay)
         left, top, right, bottom = [
             int(v * scale) for v, scale in zip(box, [width, height, width, height])
@@ -102,6 +115,19 @@ def render_demo(
     progress=None,
 ):
     validate_template(template)
+    if template.get("format_profile"):
+        from beauty_video_templates.rendering.reference_renderer import render_reference_format
+
+        return render_reference_format(
+            template,
+            assignments,
+            assets,
+            output_dir,
+            music=music,
+            captions=captions,
+            reference=reference,
+            progress=progress,
+        )
     if len(assignments) != len(template["slots"]) or any(
         s["id"] != a["slot_id"] for s, a in zip(template["slots"], assignments)
     ):
@@ -131,6 +157,9 @@ def render_demo(
             source_duration = asset["duration_seconds"]
             if source_duration < duration:
                 speed = min(4, duration / source_duration)
+            elif source_duration > duration and slot.get("prepared_material"):
+                offset = (source_duration - duration) * slot.get("material_offset_fraction", 0.5)
+                input_args = ["-ss", round(offset, 4), "-i", path]
             elif source_duration > duration:
                 offset = min(max(0, source_duration - duration), choice["reuse_index"] * 0.35)
                 input_args = ["-ss", round(offset, 4), "-i", path]
@@ -141,9 +170,28 @@ def render_demo(
             slot.get("caption_box", [0.07, 0.73, 0.93, 0.87]),
             width,
             height,
+            outlined=template.get("style", {}).get("caption_design") == "outlined",
         )
         segment = output_dir / f"segment_{i:03}.mp4"
-        filters = f"[0:v]setpts=(PTS-STARTPTS)*{speed},scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color={background},setsar=1,fps={fps},tpad=stop_mode=clone:stop_duration={duration}[base];[base][1:v]overlay=0:0:shortest=1,format=yuv420p[out]"
+        if asset["kind"] == "image":
+            # Render the crop animation from one source frame.
+            input_args = ["-i", path]
+            picture_filter = (
+                f"scale={width * 2}:{height * 2}:force_original_aspect_ratio=decrease,"
+                f"pad={width * 2}:{height * 2}:(ow-iw)/2:(oh-ih)/2:color={background},"
+                f"zoompan=z='1+0.09*on/{max(count - 1, 1)}':"
+                f"x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d={count}:s={width}x{height}:fps={fps},setsar=1"
+            )
+        else:
+            picture_filter = (
+                f"setpts=(PTS-STARTPTS)*{speed},"
+                f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
+                f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color={background},"
+                f"setsar=1,fps={fps},tpad=stop_mode=clone:stop_duration={duration}"
+            )
+        filters = (
+            f"[0:v]{picture_filter}[base];[base][1:v]overlay=0:0:shortest=1,format=yuv420p[out]"
+        )
         run_ffmpeg(
             [
                 *input_args,
@@ -179,6 +227,7 @@ def render_demo(
                 "playback_rate": round(1 / speed, 4),
                 "source_offset": offset,
                 "looped": False,
+                "material_kind": asset["kind"],
                 "frozen_extension_seconds": round(
                     max(0, duration - speed * asset["duration_seconds"]), 4
                 )
@@ -307,7 +356,14 @@ def render_demo(
         "transition_policy": "hard cuts",
         "semantic_status": "editable local CLIP estimates / user tags; not validated VLM semantics",
         "edits": edits,
-        "warnings": [e["warning"] for e in edits if e["warning"]],
+        "warnings": [e["warning"] for e in edits if e["warning"]]
+        + (
+            [
+                "Photo slots use a camera push. Use moving clips for physical product motion, new angles, or application."
+            ]
+            if any(edit["material_kind"] == "image" for edit in edits)
+            else []
+        ),
     }
     (output_dir / "evidence.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (output_dir / "template.json").write_text(

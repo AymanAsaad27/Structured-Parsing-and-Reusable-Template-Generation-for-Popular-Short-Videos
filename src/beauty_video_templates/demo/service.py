@@ -143,6 +143,8 @@ class Studio:
             data["reference"] = item
             data["template"] = None
             data["last_render"] = None
+            data.pop("classroom_sample", None)
+            data["warnings"] = []
         elif kind == "music":
             # FFmpeg will decode the file for rendering; preflight catches invalid audio.
             import av
@@ -174,6 +176,13 @@ class Studio:
         self.save(data)
         return item
 
+    def clear_reference(self, identifier):
+        self.idle(identifier)
+        data = self.load(identifier)
+        data.update(reference=None, template=None, last_render=None, warnings=[])
+        data.pop("classroom_sample", None)
+        self.save(data)
+
     def set_asset_role(self, identifier, asset_id, role):
         self.idle(identifier)
         if role != "auto" and role not in ROLES:
@@ -183,6 +192,19 @@ class Studio:
         if not found:
             raise ValueError("Material not found.")
         found["role"] = role
+        self.save(data)
+
+    def set_asset_format(self, identifier, asset_id, tags):
+        from beauty_video_templates.templates.reference_format import MATERIAL_KEYS
+
+        self.idle(identifier)
+        if any(tag not in MATERIAL_KEYS for tag in tags):
+            raise ValueError("Unknown visual material requirement.")
+        data = self.load(identifier)
+        found = next((x for x in data["assets"] if x["id"] == asset_id), None)
+        if not found:
+            raise ValueError("Material not found.")
+        found["format_tags"] = list(dict.fromkeys(tags))
         self.save(data)
 
     def remove_asset(self, identifier, asset_id):
@@ -252,15 +274,38 @@ class Studio:
         def work(progress):
             from beauty_video_templates.pipelines.demo_analysis import analyse_reference
 
+            sample = self.gallery().get(data.get("classroom_sample"))
+            reviewed = (
+                sample
+                and sample.get("template")
+                and data["reference"]["sha256"] == sample.get("reference_sha256")
+            )
             template, warnings = analyse_reference(
                 data["reference"]["path"],
                 self.directory(identifier) / "analysis",
                 self.model_dir,
+                estimate_roles=not reviewed,
                 read_text=read_text,
                 detect_beats=detect_beats,
                 progress=progress,
             )
             fresh = self.load(identifier)
+            sample = self.gallery().get(fresh.get("classroom_sample"))
+            if reviewed:
+                candidate = json.loads(Path(sample["template"]).read_text(encoding="utf-8"))
+                if len(candidate["slots"]) == len(template["slots"]) and all(
+                    max(abs(a["start"] - b["start"]), abs(a["end"] - b["end"]))
+                    <= 2 / candidate["fps"]
+                    for a, b in zip(candidate["slots"], template["slots"])
+                ):
+                    candidate.setdefault("provenance", {})["analysis_status"] = (
+                        "Live cuts checked against the reviewed presentation profile"
+                    )
+                    template = candidate
+                else:
+                    warnings.append(
+                        "Live cuts differ from the reviewed profile. Review the timing before using prepared materials."
+                    )
             template["provenance"]["reference_asset_id"] = data["reference"]["id"]
             fresh.update(template=template, warnings=warnings, last_render=None)
             self.save(fresh)
@@ -277,6 +322,14 @@ class Studio:
                 "Keep the product name under 100 characters and add up to six short talking points."
             )
         template = copy.deepcopy(template)
+        if template.get("format_profile"):
+            from beauty_video_templates.templates.reference_format import required_assignments
+
+            required_assignments(template, data["assets"])
+            if product_name != template.get("variables", {}).get("product_name"):
+                raise ValueError(
+                    "For this reviewed format, update the headline, narration and product variables in the imported template before using a different product."
+                )
 
         def work(progress):
             from beauty_video_templates.matching.demo_matcher import assign_materials
@@ -289,12 +342,25 @@ class Studio:
             for i, asset in enumerate(data["assets"]):
                 if not asset.get("analysed"):
                     thumb = self.directory(identifier) / "uploads" / (asset["id"] + "_thumb.jpg")
-                    estimate = analyse_material(asset["path"], self.model_dir, thumb)
+                    if template.get("format_profile"):
+                        from PIL import Image
+
+                        from beauty_video_templates.parsing.media import frame
+
+                        image = Image.fromarray(
+                            frame(asset["path"], asset["duration_seconds"] / 2)[:, :, ::-1]
+                        )
+                        image.thumbnail((240, 400))
+                        image.save(thumb)
+                        estimate = {}
+                    else:
+                        estimate = analyse_material(asset["path"], self.model_dir, thumb)
                     asset.update(estimate, analysed=True, thumbnail_url=self.url(identifier, thumb))
                 progress(
                     int(8 * (i + 1) / len(data["assets"])), f"Matching product material {i + 1}"
                 )
-            fill_captions(template, product_name, points)
+            if not template.get("format_profile") and not template.get("classroom_review"):
+                fill_captions(template, product_name, points)
             # Preserve material estimates if a later FFmpeg step fails or is interrupted.
             saved = self.load(identifier)
             saved["assets"] = data["assets"]
@@ -312,6 +378,45 @@ class Studio:
                 reference=data["reference"]["path"] if data["reference"] else None,
                 progress=progress,
             )
+            from beauty_video_templates.rendering.demo_renderer import run_ffmpeg
+
+            run_ffmpeg(
+                [
+                    "-ss",
+                    0.1,
+                    "-i",
+                    output / "result.mp4",
+                    "-frames:v",
+                    1,
+                    "-q:v",
+                    3,
+                    output / "preview.jpg",
+                ]
+            )
+            paired = output / "comparison.webm"
+            if data.get("classroom_sample") and (output / "comparison.mp4").is_file():
+                progress(95, "Preparing synchronized playback")
+                run_ffmpeg(
+                    [
+                        "-i",
+                        output / "comparison.mp4",
+                        "-c:v",
+                        "libvpx-vp9",
+                        "-crf",
+                        34,
+                        "-b:v",
+                        0,
+                        "-cpu-used",
+                        5,
+                        "-row-mt",
+                        1,
+                        "-threads",
+                        2,
+                        "-c:a",
+                        "libopus",
+                        paired,
+                    ]
+                )
             hashes = {
                 x["sha256"]
                 for x in data["assets"]
@@ -330,9 +435,20 @@ class Studio:
                 selling_points=points,
                 last_render={
                     "id": render_id,
-                    "video_url": self.url(identifier, output / "result.mp4"),
+                    "video_url": self.url(
+                        identifier,
+                        output
+                        / ("result.webm" if (output / "result.webm").is_file() else "result.mp4"),
+                    ),
+                    "download_video_url": self.url(identifier, output / "result.mp4"),
                     "comparison_url": self.url(identifier, output / "comparison.mp4")
                     if (output / "comparison.mp4").is_file()
+                    else None,
+                    "comparison_preview_url": self.url(identifier, paired)
+                    if paired.is_file()
+                    else None,
+                    "poster_url": self.url(identifier, output / "preview.jpg")
+                    if (output / "preview.jpg").is_file()
                     else None,
                     "template_url": self.url(identifier, output / "template.json"),
                     "evidence_url": self.url(identifier, output / "evidence.json"),
@@ -342,6 +458,27 @@ class Studio:
             self.save(data)
 
         return self.job(identifier, "render", work)
+
+    def gallery(self):
+        index = self.repo / "artifacts/classroom/gallery.json"
+        if not index.is_file():
+            return {}
+        entries = json.loads(index.read_text(encoding="utf-8"))
+        return {
+            sample["id"]: sample
+            for sample in entries
+            if Path(sample["reference"]).is_file() and Path(sample["poster"]).is_file()
+        }
+
+    def open_gallery_sample(self, sample_id):
+        sample = self.gallery().get(sample_id)
+        if not sample:
+            raise ValueError("This classroom reference is unavailable.")
+        identifier = self.create_sample(sample, load_template=False)
+        data = self.load(identifier)
+        data["classroom_sample"] = sample_id
+        self.save(data)
+        return identifier
 
     def sample_available(self):
         if not self.preset.is_file():
@@ -354,12 +491,13 @@ class Studio:
         except (ValueError, KeyError, TypeError):
             return False
 
-    def create_sample(self):
-        if not self.sample_available():
+    def create_sample(self, config=None, *, load_template=True):
+        if config is None and not self.sample_available():
             raise ValueError(
                 "Sample media is not configured. Upload your own files, or run scripts/prepare_studio_demo.py."
             )
-        config = json.loads(self.preset.read_text(encoding="utf-8"))
+        if config is None:
+            config = json.loads(self.preset.read_text(encoding="utf-8"))
         identifier = self.create()
 
         def copy_file(source):
@@ -374,13 +512,20 @@ class Studio:
             identifier, copy_file(config["reference"]), Path(config["reference"]).name, "reference"
         )
         for asset in config["assets"]:
-            self.add_file(
+            item = self.add_file(
                 identifier,
                 copy_file(asset["path"]),
                 asset.get("name", Path(asset["path"]).name),
                 "asset",
                 asset.get("role", "auto"),
             )
+            if asset.get("material_key"):
+                data = self.load(identifier)
+                added = next(a for a in data["assets"] if a["id"] == item["id"])
+                added.update(material_key=asset["material_key"], analysed=True)
+                self.save(data)
+            if asset.get("format_tags"):
+                self.set_asset_format(identifier, item["id"], asset["format_tags"])
         if config.get("music") and Path(config["music"]).is_file():
             self.add_file(
                 identifier, copy_file(config["music"]), Path(config["music"]).name, "music"
@@ -388,5 +533,10 @@ class Studio:
         data = self.load(identifier)
         data["product_name"] = config.get("product_name", "Medicube Collagen Night Wrapping Mask")
         data["selling_points"] = config.get("selling_points", [])
+        if load_template and config.get("template"):
+            template = json.loads(Path(config["template"]).read_text(encoding="utf-8"))
+            validate_template(template)
+            template.setdefault("provenance", {})["reference_asset_id"] = data["reference"]["id"]
+            data["template"] = template
         self.save(data)
         return identifier

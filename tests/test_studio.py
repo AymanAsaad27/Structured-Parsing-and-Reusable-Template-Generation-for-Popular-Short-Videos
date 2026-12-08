@@ -120,6 +120,51 @@ def test_api_upload_import_and_media_isolation(tmp_path):
     app.state.studio.executor.shutdown(wait=True)
 
 
+def test_reference_removal_and_replacement_reset_the_active_edit(tmp_path):
+    from beauty_video_templates.rendering.demo_renderer import run_ffmpeg
+
+    for name, color in [("first", "red"), ("second", "blue")]:
+        run_ffmpeg(
+            [
+                "-f",
+                "lavfi",
+                "-i",
+                f"color={color}:s=180x320:r=24:d=2",
+                "-c:v",
+                "libx264",
+                tmp_path / f"{name}.mp4",
+            ]
+        )
+    app = create_app(tmp_path / "sessions", tmp_path)
+    with TestClient(app, headers={"X-Demo-Client": "1"}) as client:
+        sid = client.post("/api/sessions").json()["id"]
+        base = f"/api/sessions/{sid}"
+
+        def upload(name, payload):
+            return client.post(
+                base + "/upload/reference", files={"files": (name, payload, "video/mp4")}
+            )
+
+        first = upload("first.mp4", (tmp_path / "first.mp4").read_bytes()).json()
+        assert (
+            client.put(base + "/template", json={"template": example_template()}).status_code == 200
+        )
+        assert upload("invalid.mp4", b"invalid data").status_code == 400
+        assert client.get(base).json()["reference"]["url"] == first["reference"]["url"]
+        assert client.get(base).json()["template"] is not None
+
+        removed = client.delete(base + "/reference").json()
+        assert all(removed[key] is None for key in ("reference", "template", "last_render"))
+        second = upload("second.mp4", (tmp_path / "second.mp4").read_bytes()).json()
+        assert second["reference"]["name"] == "second.mp4"
+        assert second["reference"]["url"] != first["reference"]["url"]
+        assert second["template"] is None
+        assert (
+            client.get(second["reference"]["url"]).content == (tmp_path / "second.mp4").read_bytes()
+        )
+    app.state.studio.executor.shutdown(wait=True)
+
+
 def test_session_blocks_mutation_during_background_work(tmp_path):
     app = create_app(tmp_path / "sessions", tmp_path)
     studio = app.state.studio
@@ -205,7 +250,8 @@ def test_analysis_uses_detected_boundaries_without_annotation_lookup(tmp_path):
     )
     assert len(template["slots"]) == 2
     assert template["slots"][1]["start"] == pytest.approx(1)
-    assert template["slots"][0]["role"] == "hook"
+    assert template["slots"][0]["role"] == "detail_cutaway"
+    assert template["slots"][0]["role_source"] == "manual label required"
     assert warnings
 
 

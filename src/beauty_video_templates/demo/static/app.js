@@ -10,6 +10,18 @@ const ROLES = {
   call_to_action: "Closing / call to action",
   detail_cutaway: "Detail cutaway",
 };
+const FORMATS = {
+  presenter: "Talking presenter / product lift",
+  application: "Face application / inset",
+  product_front: "Handheld front label",
+  product_dispense: "Dispensing / texture",
+  product_rotate: "Handheld rotation",
+  product_cap: "Cap / opening detail",
+  product_label: "Final label detail",
+};
+function formatOptions(tags = []) {
+  return '<option value="">No reviewed visual tag</option>' + Object.entries(FORMATS).map(([key, label]) => `<option value="${key}" ${tags.includes(key) ? "selected" : ""}>${label}</option>`).join("");
+}
 const state = { session: null, template: null, busy: false, health: null };
 const escapeHTML = (value) =>
   String(value ?? "").replace(
@@ -57,8 +69,14 @@ function setBusy(value) {
 }
 function updateButtons() {
   $("analyse-button").disabled = state.busy || !state.session?.reference;
+  $("replace-reference").disabled = state.busy;
+  $("remove-reference").disabled = state.busy;
   $("render-button").disabled =
     state.busy || !state.template || !state.session?.assets?.length;
+  document.querySelectorAll(".gallery-card").forEach((card) => {
+    card.disabled = state.busy;
+    card.setAttribute("aria-pressed", String(card.dataset.sample === state.session?.classroom_sample));
+  });
   $("sample-button").disabled = state.busy || !state.health?.sample_available;
 }
 function roleOptions(selected, auto = false) {
@@ -97,11 +115,16 @@ function applySession(data, keepTemplate = false) {
   $("reference-video").classList.toggle("hidden", !reference);
   $("reference-name").classList.toggle("hidden", !reference);
   $("replace-reference").classList.toggle("hidden", !reference);
+  $("remove-reference").classList.toggle("hidden", !reference);
   if (reference) {
     if (!$("reference-video").src.endsWith(reference.url))
       $("reference-video").src = reference.url;
     $("reference-name").textContent = reference.name;
+  } else {
+    clearVideo("reference-video");
+    $("reference-name").textContent = "";
   }
+  $("material-motion-note").classList.toggle("hidden", !data.assets.some((asset) => asset.kind === "image"));
   $("music-name").textContent = data.music?.name || "Choose replacement music";
   paintAssets();
   paintTemplate();
@@ -112,7 +135,7 @@ function paintAssets() {
   $("asset-list").innerHTML = (state.session?.assets || [])
     .map(
       (asset) =>
-        `<div class="asset-row" data-id="${asset.id}">${asset.thumbnail_url || asset.kind === "image" ? `<img src="${escapeHTML(asset.thumbnail_url || asset.url)}" alt="${escapeHTML(asset.name)}">` : `<video src="${escapeHTML(asset.url)}" muted preload="metadata" aria-label="${escapeHTML(asset.name)}"></video>`}<div><div class="asset-name" title="${escapeHTML(asset.name)}">${escapeHTML(asset.name)}</div><select aria-label="Function tag for ${escapeHTML(asset.name)}" data-asset-role="${asset.id}">${roleOptions(asset.role, true)}</select></div><button class="remove-asset" data-remove-asset="${asset.id}" aria-label="Remove ${escapeHTML(asset.name)}">×</button></div>`,
+        `<div class="asset-row" data-id="${asset.id}">${asset.thumbnail_url || asset.kind === "image" ? `<img src="${escapeHTML(asset.thumbnail_url || asset.url)}" alt="${escapeHTML(asset.name)}">` : `<video src="${escapeHTML(asset.url)}" muted preload="metadata" aria-label="${escapeHTML(asset.name)}"></video>`}<div><div class="asset-name" title="${escapeHTML(asset.name)}">${escapeHTML(asset.name)}</div><select aria-label="Function tag for ${escapeHTML(asset.name)}" data-asset-role="${asset.id}">${roleOptions(asset.role, true)}</select><select aria-label="Reviewed visual material for ${escapeHTML(asset.name)}" data-asset-format="${asset.id}">${formatOptions(asset.format_tags)}</select></div><button class="remove-asset" data-remove-asset="${asset.id}" aria-label="Remove ${escapeHTML(asset.name)}">×</button></div>`,
     )
     .join("");
 }
@@ -128,6 +151,9 @@ function paintTemplate() {
   $("step2").classList.toggle("active", !!template);
   if (!template) return;
   const style = template.style || {};
+  const reviewed = !!template.format_profile;
+  $("caption-top").disabled = reviewed;
+  $("caption-bottom").disabled = reviewed;
   $("template-summary").innerHTML =
     `<div class="summary-metric"><strong>${template.slots.length}</strong><span>Shot slots</span></div><div class="summary-metric"><strong>${template.duration_seconds.toFixed(1)}<small>s</small></strong><span>Total duration</span></div><div class="summary-metric"><strong>${(template.duration_seconds / template.slots.length).toFixed(1)}<small>s</small></strong><span>Average shot</span></div>`;
   $("reference-profile").innerHTML =
@@ -137,6 +163,12 @@ function paintTemplate() {
       .filter((x) => /^#[a-f0-9]{6}$/i.test(x))
       .map((c) => `<i style="background:${c}" title="${c}"></i>`)
       .join("")}</div></div>`;
+  if (reviewed) {
+    $("reference-profile").innerHTML += '<div class="profile-row"><span>Reviewed spatial format</span><strong>Presenter + moving inset</strong></div><div class="profile-row"><span>Caption tracks</span><strong>Outlined headline + narration</strong></div><p class="role-source">Cut timing was detected automatically. Layout and actions were reviewed manually for this example.</p>';
+  }
+  if (template.classroom_review) {
+    $("reference-profile").innerHTML += '<p class="role-source">Cuts detected live. Shot actions and material choices were reviewed before class.</p>';
+  }
   $("timeline").innerHTML = template.slots
     .map(
       (s, i) =>
@@ -158,15 +190,31 @@ function paintTemplate() {
             `<option value="${a.id}" ${slot.asset_id === a.id ? "selected" : ""}>${escapeHTML(a.name)}</option>`,
         )
         .join("");
-      return `<article class="shot-card" id="shot-${i}">${thumbnail ? `<img class="shot-thumb" src="${thumbnail}" alt="Reference shot ${i + 1}" loading="lazy">` : '<div class="shot-thumb"></div>'}<div><div class="shot-card-top"><strong>SHOT ${String(i + 1).padStart(2, "0")}</strong><span>${slot.start.toFixed(2)}–${slot.end.toFixed(2)}s</span></div><select aria-label="Function of shot ${i + 1}" data-slot="${i}" data-field="role">${roleOptions(slot.role)}</select><small class="role-source">${escapeHTML((slot.role_source || "Imported").replace("CLIP zero-shot estimate", "Visual estimate"))} · ${escapeHTML((slot.shot_size || "").replaceAll("_", " "))}</small><textarea aria-label="Caption for shot ${i + 1}" placeholder="Leave blank for product-specific caption" maxlength="180" data-slot="${i}" data-field="caption">${escapeHTML(slot.caption || "")}</textarea><div class="slot-controls"><label>Duration (s)<input type="number" value="${(slot.end - slot.start).toFixed(3)}" min="0.042" max="90" step="0.042" aria-label="Duration of shot ${i + 1}" data-duration="${i}"></label><label>Product material<select aria-label="Material for shot ${i + 1}" data-slot="${i}" data-field="asset_id"><option value="">Automatic matching</option>${assets}</select></label></div></div></article>`;
+      return `<article class="shot-card" id="shot-${i}">${thumbnail ? `<img class="shot-thumb" src="${thumbnail}" alt="Reference shot ${i + 1}" loading="lazy">` : '<div class="shot-thumb"></div>'}<div><div class="shot-card-top"><strong>SHOT ${String(i + 1).padStart(2, "0")}</strong><span>${slot.start.toFixed(2)}–${slot.end.toFixed(2)}s</span></div><select aria-label="Function of shot ${i + 1}" data-slot="${i}" data-field="role">${roleOptions(slot.role)}</select><small class="role-source">${escapeHTML((slot.role_source || "Imported").replace("CLIP zero-shot estimate", "Visual estimate"))} · ${escapeHTML((slot.shot_size || "").replaceAll("_", " "))}</small><p class="role-source">${escapeHTML(slot.action || "")}</p><textarea ${template.format_profile ? 'disabled title="Reviewed headline and narration tracks are stored in the template JSON"' : ""} aria-label="Caption for shot ${i + 1}" placeholder="Leave blank for product-specific caption" maxlength="180" data-slot="${i}" data-field="caption">${escapeHTML(slot.caption || "")}</textarea><div class="slot-controls"><label>Duration (s)<input ${template.format_profile ? "disabled" : ""} type="number" value="${(slot.end - slot.start).toFixed(3)}" min="0.042" max="90" step="0.042" aria-label="Duration of shot ${i + 1}" data-duration="${i}"></label><label>Product material<select aria-label="Material for shot ${i + 1}" data-slot="${i}" data-field="asset_id"><option value="">Automatic matching</option>${assets}</select></label></div></div></article>`;
     })
     .join("");
 }
+function clearVideo(id) {
+  const video = $(id);
+  if (video.hasAttribute("src")) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
+}
+
 function paintResult() {
   const render = state.session?.last_render;
   $("result-section").classList.toggle("hidden", !render);
   $("step3").classList.toggle("active", !!render);
-  if (!render) return;
+  if (!render) {
+    for (const id of ["result-video", "compare-reference", "comparison-video"]) clearVideo(id);
+    $("comparison-player").classList.add("hidden");
+    $("result-section").classList.remove("paired-playback");
+    if (document.body.classList.contains("presentation")) $("presentation-toggle").click();
+    return;
+  }
+  $("result-video").poster = render.poster_url || "";
   if (!$("result-video").src.endsWith(render.video_url))
     $("result-video").src = render.video_url;
   if (state.session.reference) {
@@ -175,10 +223,16 @@ function paintResult() {
   } else {
     $("compare-reference").parentElement.classList.add("hidden");
   }
-  $("download-video").href = render.video_url;
+  $("download-video").href = render.download_video_url || render.video_url;
   $("download-comparison").classList.toggle("hidden", !render.comparison_url);
   $("download-comparison").href = render.comparison_url || "#";
   $("download-evidence").href = render.evidence_url;
+  const comparison = $("comparison-video");
+  if (render.comparison_preview_url && !comparison.src.endsWith(render.comparison_preview_url)) {
+    comparison.src = render.comparison_preview_url;
+    $("comparison-player").classList.add("hidden");
+    $("result-section").classList.remove("paired-playback");
+  }
   const e = render.evidence;
   const agreement = e.boundary_agreement?.f1;
   $("evidence-metrics").innerHTML = [
@@ -191,6 +245,7 @@ function paintResult() {
       "Detected cut agreement",
       agreement == null ? "Not measured" : `${(agreement * 100).toFixed(0)}%`,
     ],
+    ["Reviewed spatial format", e.format_profile ? "Presenter + inset + actions" : "Timing skeleton"],
     ["New materials used", e.unique_materials],
     ["Reference audio reused", e.reference_audio_reused ? "Yes" : "No"],
   ]
@@ -321,13 +376,28 @@ function bindDrop(id, input, kind) {
     zone.classList.remove("drag-over");
     upload(kind, [...event.dataTransfer.files]);
   });
-  $(input).addEventListener("change", (event) =>
-    upload(kind, [...event.target.files]),
-  );
+  $(input).addEventListener("change", (event) => {
+    const files = [...event.target.files];
+    event.target.value = "";
+    upload(kind, files);
+  });
 }
 bindDrop("reference-empty", "reference-input", "reference");
 bindDrop("material-drop", "asset-input", "assets");
 $("replace-reference").onclick = () => $("reference-input").click();
+$("remove-reference").onclick = async () => {
+  if (state.busy || !state.session?.reference) return;
+  setBusy(true);
+  try {
+    applySession(await api(`/api/sessions/${state.session.id}/reference`, { method: "DELETE" }));
+    $("reference-input").value = "";
+    notice("Reference removed. Choose a new video to analyse.", true);
+  } catch (error) {
+    fail(error);
+  } finally {
+    setBusy(false);
+  }
+};
 $("music-input").onchange = (event) => upload("music", [...event.target.files]);
 $("analyse-button").onclick = analyse;
 $("render-button").onclick = render;
@@ -338,7 +408,7 @@ $("sample-button").onclick = async () => {
   try {
     applySession(await api("/api/sample", { method: "POST" }));
     notice(
-      "Sample loaded: a real reference and four previously generated Medicube clips. Click Analyse reference to extract a new template.",
+      "Sample loaded. A reviewed format includes its template and matching materials; otherwise Analyse reference extracts an editable timing skeleton.",
       true,
     );
   } catch (error) {
@@ -443,14 +513,14 @@ for (const [button, box] of [
   };
 $("asset-list").addEventListener("change", async (event) => {
   const input = event.target;
-  if (!input.dataset.assetRole) return;
+  if (!input.dataset.assetRole && !input.dataset.assetFormat) return;
   try {
     const product = $("product-name").value,
       points = $("selling-points").value;
     applySession(
       await api(
-        `/api/sessions/${state.session.id}/assets/${input.dataset.assetRole}`,
-        { method: "PATCH", body: { role: input.value } },
+        `/api/sessions/${state.session.id}/assets/${input.dataset.assetRole || input.dataset.assetFormat}`,
+        { method: "PATCH", body: input.dataset.assetFormat ? {role: state.session.assets.find(a => a.id === input.dataset.assetFormat).role, format_tags: input.value ? [input.value] : []} : { role: input.value } },
       ),
       true,
     );
@@ -476,7 +546,7 @@ $("asset-list").addEventListener("click", async (event) => {
   }
 });
 $("presentation-toggle").onclick = () => {
-  if (!state.session?.last_render) {
+  if (!state.session?.last_render && !document.body.classList.contains("presentation")) {
     notice("Create a video first to open the side-by-side presentation view.");
     return;
   }
@@ -491,6 +561,17 @@ $("presentation-toggle").onclick = () => {
 $("sync-play").onclick = () => {
   const reference = $("compare-reference"),
     result = $("result-video");
+  if (state.session?.last_render?.comparison_preview_url) {
+    reference.pause();
+    result.pause();
+    $("comparison-player").classList.remove("hidden");
+    $("result-section").classList.add("paired-playback");
+    const preview = $("comparison-video");
+    preview.currentTime = 0;
+    preview.play().catch(() => notice("Use the side-by-side MP4 download to play the comparison."));
+    preview.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   reference.currentTime = 0;
   result.currentTime = 0;
   reference.muted = true;
@@ -508,9 +589,48 @@ $("reset-session").onclick = async () => {
     fail(error);
   }
 };
+async function loadGallery() {
+  const entries = await api("/api/gallery");
+  if (!entries.length) return;
+  $("classroom-gallery").classList.remove("hidden");
+  $("gallery-cards").innerHTML = entries.map((entry) => {
+    const id = encodeURIComponent(entry.id);
+    return `<button class="gallery-card" data-sample="${escapeHTML(entry.id)}" aria-pressed="false">
+      <img src="/api/gallery/${id}/poster" alt="">
+      <div class="gallery-card-copy">
+        <small>${escapeHTML(entry.id)} · ${Number(entry.duration).toFixed(1)} s</small>
+        <strong>${escapeHTML(entry.title)}</strong>
+        <span>${escapeHTML(entry.description)}</span>
+      </div>
+    </button>`;
+  }).join("");
+}
+
+$("gallery-cards").addEventListener("click", async (event) => {
+  const card = event.target.closest(".gallery-card");
+  if (!card || state.busy) return;
+  setBusy(true);
+  try {
+    const selected = await api(`/api/gallery/${encodeURIComponent(card.dataset.sample)}`, { method: "POST" });
+    applySession(selected);
+    $("export-size").value = "360";
+    $("read-text").checked = false;
+    $("detect-beats").checked = false;
+    notice(selected.assets.length
+      ? "Reference selected. Analyse it to build the timeline, then create an edit from the prepared Seedance clips."
+      : "Reference selected. You can analyse the timing while this example’s generation materials are being prepared.", true);
+    $("reference-name").scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (error) {
+    fail(error);
+  } finally {
+    setBusy(false);
+  }
+});
+
 async function init() {
   try {
     state.health = await api("/api/health");
+    await loadGallery();
     if (!state.health.sample_available) {
       $("sample-button").textContent = "Sample media not configured";
       $("sample-button").title =

@@ -1,0 +1,288 @@
+{
+  "V012": {
+    "headline": "Medicube night routine",
+    "caption_y": 0.6,
+    "persistent_headline": true,
+    "slots": [
+      "tube",
+      "dispense",
+      "spread",
+      "dab",
+      "spread",
+      "finish",
+      "finish",
+      "spread",
+      "spread",
+      "dab",
+      "spread",
+      "tube"
+    ],
+    "materials": {
+      "tube": {
+        "role": "front",
+        "range": [
+          0.08,
+          2.9
+        ],
+        "name": "Tube beside face"
+      },
+      "dispense": {
+        "role": "prep",
+        "range": [
+          3.09,
+          5.78
+        ],
+        "name": "Mask on fingertips"
+      },
+      "dab": {
+        "role": "apply",
+        "range": [
+          5.96,
+          8.87
+        ],
+        "name": "Dab on cheek"
+      },
+      "spread": {
+        "role": "apply",
+        "range": [
+          9.05,
+          11.9
+        ],
+        "name": "Tight cheek application"
+      },
+      "finish": {
+        "role": "finish",
+        "range": [
+          12.09,
+          14.9
+        ],
+        "name": "Face framing at the finish"
+      }
+    }
+  },
+  "V016": {
+    "headline": "Medicube mask texture",
+    "caption_y": 0.32,
+    "persistent_headline": true,
+    "slots": [
+      "close",
+      "cheek",
+      "close",
+      "cheek",
+      "tube",
+      "squeeze",
+      "apply",
+      "close",
+      "apply",
+      "apply",
+      "close",
+      "apply",
+      "apply",
+      "angle",
+      "apply",
+      "cap",
+      "squeeze",
+      "tube",
+      "squeeze",
+      "apply",
+      "close",
+      "apply",
+      "close",
+      "apply",
+      "squeeze",
+      "squeeze",
+      "close",
+      "cheek",
+      "tube"
+    ],
+    "materials": {
+      "close": {
+        "role": "apply",
+        "range": [
+          0.08,
+          1.37
+        ],
+        "name": "Side cheek and fingertips"
+      },
+      "cheek": {
+        "role": "apply",
+        "range": [
+          1.53,
+          4.04
+        ],
+        "name": "Extreme close-up of cream on cheek"
+      },
+      "tube": {
+        "role": "front",
+        "range": [
+          4.33,
+          6.12
+        ],
+        "name": "Handheld package reveal"
+      },
+      "cap": {
+        "role": "detail",
+        "range": [
+          6.25,
+          7.24
+        ],
+        "name": "Tube opening detail"
+      },
+      "squeeze": {
+        "role": "prep",
+        "range": [
+          7.41,
+          8.95
+        ],
+        "name": "Cream on fingertip"
+      },
+      "apply": {
+        "role": "apply",
+        "range": [
+          9.1,
+          12.79
+        ],
+        "name": "Application in three-quarter view"
+      },
+      "angle": {
+        "role": "angle",
+        "range": [
+          13.0,
+          14.9
+        ],
+        "name": "Side view in warm light"
+      }
+    }
+  },
+  "V008": {
+    "headline": "How to use the night mask",
+    "caption_y": 0.17,
+    "slots": [
+      "set",
+      "set",
+      "front",
+      "set",
+      "rotate",
+      "front",
+      "dispense",
+      "front",
+      "rotate",
+      "set",
+      "front",
+      "dispense",
+      "rotate",
+      "return",
+      "front",
+      "return"
+    ],
+    "materials": {
+      "set": {
+        "role": "front",
+        "range": [
+          0.65,
+          2.63
+        ],
+        "name": "Set tube onto tabletop"
+      },
+      "front": {
+        "role": "front",
+        "range": [
+          2.83,
+          5.47
+        ],
+        "name": "Lift and show the packaging"
+      },
+      "rotate": {
+        "role": "detail",
+        "range": [
+          5.67,
+          8.45
+        ],
+        "name": "Handheld rotation over table"
+      },
+      "dispense": {
+        "role": "prep",
+        "range": [
+          8.65,
+          11.54
+        ],
+        "name": "Squeeze mask onto tabletop tile"
+      },
+      "return": {
+        "role": "detail",
+        "range": [
+          12.0,
+          14.91
+        ],
+        "name": "Return tube upright to table"
+      }
+    }
+  },
+  "V020": {
+    "headline": "Medicube night mask",
+    "caption_y": 0.53,
+    "persistent_headline": true,
+    "slots": [
+      "cheek",
+      "tube",
+      "prep",
+      "side",
+      "angle",
+      "cheek",
+      "angle",
+      "angle",
+      "side",
+      "angle",
+      "prep",
+      "side",
+      "cheek",
+      "side",
+      "cheek",
+      "angle",
+      "cheek",
+      "angle"
+    ],
+    "materials": {
+      "tube": {
+        "role": "front",
+        "range": [
+          0,
+          0.44
+        ],
+        "name": "Presenter holds the mask tube"
+      },
+      "angle": {
+        "role": "angle",
+        "range": [
+          1.0,
+          3.97
+        ],
+        "name": "Head turn into profile"
+      },
+      "prep": {
+        "role": "prep",
+        "range": [
+          4.58,
+          6.66
+        ],
+        "name": "Dispense a small amount of mask"
+      },
+      "cheek": {
+        "role": "apply",
+        "range": [
+          7.11,
+          10.22
+        ],
+        "name": "Tight sideways cheek application"
+      },
+      "side": {
+        "role": "apply",
+        "range": [
+          10.89,
+          14.87
+        ],
+        "name": "Medium close-up of mask application"
+      }
+    }
+  }
+}

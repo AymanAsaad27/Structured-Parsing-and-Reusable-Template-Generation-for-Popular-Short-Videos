@@ -1,0 +1,20 @@
+{
+  "model": "doubao-seedance-2-5-260628",
+  "content": [
+    {
+      "type": "text",
+      "text": "Vertical 9:16 natural social-media skincare video, ordinary phone-camera realism, warm soft indoor light. No subtitles, no text overlays, no graphics, no split-screen, no watermark. The supplied @image1 is the exact product packaging reference: preserve the pink metallic Medicube tube, proportions and branding. One continuous static portrait face-close-up of a generic adult East Asian woman with natural bare skin and dark hair held back by a puffy pale blue headband, wearing a blue sweatshirt, against plain light beige bathroom wall. Full forehead and chin visible, face fills roughly 65 percent of frame width, eyes at 35 percent frame height. She is already gently spreading a thin visible white cream film with the fingertips of both hands across cheeks and nose at the opening. Continue application slowly and naturally for the entire shot, alternately cheeks and nose, looking toward camera like a mirror. Smile subtly, neutral product demonstration. No before/after transformation, no magically vanishing cream, no peel-off action, no beauty filter. Hands with five fingers each, realistic skin, consistent identity. Do not hold a bottle over face; no dropper or pump. The reference tube may sit low at the edge of the vanity, face and fingertip application are the focus. No camera movements or cuts. No speech."
+    },
+    {
+      "type": "image_url",
+      "image_url": {
+        "url": "https://cdn.shopify.com/s/files/1/0156/3905/2336/files/00_6d878aff-381d-4cd6-b9e1-d8b924225025.jpg?v=1766713832"
+      },
+      "role": "reference_image"
+    }
+  ],
+  "duration": 13,
+  "resolution": "720p",
+  "ratio": "9:16",
+  "generate_audio": false
+}

@@ -32,7 +32,7 @@
       <section class="intro">
         <div>
           <p class="eyebrow">REFERENCE → STRUCTURE → YOUR STORY</p>
-          <h1>A familiar rhythm.<br /><em>A new product story.</em></h1>
+          <h1>Remake the format.<br /><em>Make it yours.</em></h1>
           <p class="intro-copy">
             Turn the editing structure of a short video into a template you can
             make your own.
@@ -41,8 +41,7 @@
         <div class="intro-note">
           <span class="spark">✦</span>
           <p>
-            <strong>Built for the next lab demo.</strong><br />Actual timing
-            analysis. Editable visual estimates. New product materials.
+            <strong>Classroom demo</strong><br />Choose a reference to inspect and remake with prepared Seedance footage.
           </p>
           <button id="method-toggle" class="text-button">
             How it works <span aria-hidden="true">↓</span>
@@ -52,10 +51,14 @@
       <section id="method" class="method hidden">
         <strong>What transfers?</strong> Shot lengths, editing pace, estimated
         shot functions, a colour palette and estimated caption placement. Visual
-        labels use local CLIP estimates plus opening/closing position rules.
+        labels use local CLIP estimates. Reviewed format templates additionally carry layers, framing, action requirements and separate caption tracks.
         This prototype renders hard cuts. Beat, OCR and semantic accuracy are
         still under evaluation; it does not reproduce exact lighting, camera
         motion or soft transitions.
+      </section>
+      <section id="classroom-gallery" class="classroom-gallery hidden" aria-labelledby="gallery-heading">
+        <div class="gallery-heading"><h2 id="gallery-heading">Reference gallery</h2><span>Choose a video to analyse</span></div>
+        <div id="gallery-cards" class="gallery-cards"></div>
       </section>
       <nav class="steps" aria-label="Workflow">
         <span class="step active" id="step1"><b>01</b> Reference</span
@@ -111,6 +114,7 @@
           <button id="replace-reference" class="quiet full hidden">
             Choose another reference
           </button>
+          <button id="remove-reference" class="quiet full hidden">Remove reference</button>
           <button id="sample-button" class="secondary full">
             Try the Medicube example <span>↗</span>
           </button>
@@ -244,6 +248,9 @@
             ><input id="use-captions" type="checkbox" checked /> Add captions
             from the template</label
           >
+          <p id="material-motion-note" class="role-source hidden">
+            Photos get a gentle camera push. Add video clips for real product motion and application.
+          </p>
           <label class="field-label" for="export-size">Export size</label
           ><select id="export-size">
             <option value="720">720 × 1280 · presentation</option>
@@ -274,6 +281,9 @@
               >↓ Side-by-side</a
             ><a id="download-evidence" class="quiet" download>Timing report</a>
           </div>
+        </div>
+        <div id="comparison-player" class="comparison-player hidden">
+          <video id="comparison-video" controls playsinline preload="metadata" aria-label="Synchronized reference and remake"></video>
         </div>
         <div class="comparison-grid">
           <div class="comparison-card">
@@ -306,7 +316,7 @@
               Semantic labels and visual style still need human review.
             </p>
             <button id="sync-play" class="secondary full">
-              Play both together ▶
+              Play comparison ▶
             </button>
           </div>
         </div>

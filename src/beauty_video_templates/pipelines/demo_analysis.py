@@ -28,12 +28,19 @@ def palette(images):
 
 
 def analyse_reference(
-    path, output_dir, model_dir, *, read_text=True, detect_beats=True, progress=None
+    path,
+    output_dir,
+    model_dir,
+    *,
+    read_text=True,
+    detect_beats=True,
+    estimate_roles=True,
+    progress=None,
 ):
     progress = progress or (lambda value, message: None)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    info, _, _ = metadata(path)
+    info, source_fps, _ = metadata(path)
     if not 1 <= info["duration_seconds"] <= 90:
         raise ValueError("For this demo, choose a reference between 1 and 90 seconds long.")
     progress(8, "Detecting the reference shots")
@@ -43,8 +50,8 @@ def analyse_reference(
         raise ValueError(
             "This reference has more than 80 detected shots. Choose a shorter reference for the demo."
         )
-    fps = 24
-    end_frame = max(24, round(info["duration_seconds"] * fps))
+    fps = 30 if abs(source_fps - 30) < 0.05 else 24
+    end_frame = max(fps, round(info["duration_seconds"] * fps))
     bounds = sorted(
         {0, end_frame, *[max(0, min(end_frame, round(s["start"] * fps))) for s in raw[1:]]}
     )
@@ -72,7 +79,8 @@ def analyse_reference(
     progress(32, "Estimating visual shot functions")
     estimates = None
     try:
-        estimates = visual_estimates(images, model_dir)
+        if estimate_roles:
+            estimates = visual_estimates(images, model_dir)
     except (FileNotFoundError, ImportError) as error:
         warnings.append(str(error))
     progress(55, "Estimating subtitle placement")
@@ -121,10 +129,8 @@ def analyse_reference(
                         np.mean([x[group][label] for x in estimates[3 * index : 3 * index + 3]])
                     )
         visual_role = max(role_scores, key=role_scores.get) if role_scores else "detail_cutaway"
-        role = (
-            "hook" if index == 0 else "call_to_action" if index == len(scenes) - 1 else visual_role
-        )
-        if role in {"hook", "call_to_action"} and index not in {0, len(scenes) - 1}:
+        role = visual_role
+        if role in {"hook", "call_to_action"}:
             role = "product_introduction" if role == "call_to_action" else "presenter_explanation"
         slots.append(
             {
@@ -133,11 +139,7 @@ def analyse_reference(
                 "end": scene["end"],
                 "role": role,
                 "visual_role": visual_role,
-                "role_source": "position prior"
-                if index in {0, len(scenes) - 1}
-                else "CLIP zero-shot estimate"
-                if estimates
-                else "manual label required",
+                "role_source": "CLIP zero-shot estimate" if estimates else "manual label required",
                 "relative_score": round(role_scores.get(visual_role, 0), 3) if estimates else None,
                 "shot_size": max(size_scores, key=size_scores.get) if size_scores else "unknown",
                 "caption_box": caption_box.copy(),
@@ -170,7 +172,7 @@ def analyse_reference(
         },
         "provenance": {
             "timing": "PySceneDetect adaptive threshold 3; original presentation timestamps, quantised to export frames",
-            "semantics": "Local CLIP zero-shot visual estimates; opening/closing position priors, not a VLM or validated semantic labels",
+            "semantics": "Local CLIP zero-shot visual estimates; no opening/closing role override; not validated semantic labels",
             "text": "English EasyOCR placement estimate" if ocr_result else "not analysed",
             "transitions": "hard cuts in this prototype; soft-transition style is not reproduced",
             "review_status": "automatic estimates; editable before export",

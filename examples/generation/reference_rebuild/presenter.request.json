@@ -1,0 +1,20 @@
+{
+  "model": "doubao-seedance-2-5-260628",
+  "content": [
+    {
+      "type": "text",
+      "text": "Vertical 9:16 natural social-media skincare video, ordinary phone-camera realism, warm soft indoor light. No subtitles, no text overlays, no graphics, no split-screen, no watermark. The supplied @image1 is the exact product packaging reference: preserve the pink metallic Medicube tube, proportions and branding. One continuous static talking-head shot. A generic adult East Asian man, short dark hair held by a dark red-and-black headband, light grey-blue V-neck shirt, centred upper chest to head visible against plain warm beige wall. Keep his face centred at x=0.48 and eyes near y=0.36, upper head fully in frame, shoulders extend to edges; don't zoom. Leave room to his right for a later separately composited inset. He looks naturally at camera while speaking, briefly glances down at 5 seconds, raises the reference pink tube from below frame and holds it at lower centre chest around 8 seconds while finishing his sentence. His mouth must visibly synchronize with this exact spoken English dialogue, calm natural male voice, finish within 12 seconds: \"This is my night-routine demonstration. I'm using the Medicube Collagen Night Wrapping Mask. Let's look at the texture, then apply a thin layer.\". No music, no other voices, no other products. Keep hands and tube anatomically stable. Camera never cuts."
+    },
+    {
+      "type": "image_url",
+      "image_url": {
+        "url": "https://cdn.shopify.com/s/files/1/0156/3905/2336/files/00_6d878aff-381d-4cd6-b9e1-d8b924225025.jpg?v=1766713832"
+      },
+      "role": "reference_image"
+    }
+  ],
+  "duration": 13,
+  "resolution": "720p",
+  "ratio": "9:16",
+  "generate_audio": true
+}
